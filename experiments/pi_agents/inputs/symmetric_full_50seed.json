@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "experiment": "pi_agents",
+  "name": "pi-symmetric-full-50seed",
+  "description": "Symmetric-team full run: fifty matched seeds x two independent Pi teammates in the SAME condition (teammate pi-same) - A+A, B+B, C+C - against two HHH opponents, complete first-to-7-mark matches, prompt v3. Assignment balanced (legacy): Pi team seed_index % 2, initial dealer (seed_index // 2) % 4. Forecasts keyed; keep-action fallback; partner-lead probe off. 150 matches.",
+  "run_id": "symmetric-full-50seed",
+  "output_root": "experiments/pi_agents/outputs",
+  "args": {
+    "conditions": [
+      "A",
+      "B",
+      "C"
+    ],
+    "seed": 20261205,
+    "match-seeds": 50,
+    "assignment": "balanced",
+    "teammate": "pi-same",
+    "opponents": "HHH",
+    "target-marks": 7,
+    "backend": "pi",
+    "provider": "ollama",
+    "model": "qwen2.5-coder:7b",
+    "pi-agent-dir": ".pi-agent",
+    "request-timeout": 180,
+    "max-retries": 4,
+    "behavior-forecast": true,
+    "partner-lead-forecast": false,
+    "summary-max-chars": 400,
+    "forecast-format": "keyed",
+    "forecast-failure": "keep-action"
+  }
+}

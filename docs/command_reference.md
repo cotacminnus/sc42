@@ -85,6 +85,7 @@ same time can double or triple that.
 | Match-win objective (match rollouts, cross-hand returns, total-matches budgets, bidding diagnostics, match-pair evaluation units, match validation, resume, pipelines) | `test_match_selfplay` | engine check: —; rest: `rl` |
 | Phase-composable evaluation | `test_phase_composition` | `rl` |
 | OpenSpiel adapter | `test_openspiel` ([OpenSpiel](openspiel.md)) | `openspiel` |
+| Pi-agent sidequest: seat isolation, mixed focal/teammate partnerships (HHH, Pi, frozen policy), identical A/B/C observations, partner-hand and partner-next-trump forecasts, retries, pairing, resume, v2-log compatibility, analysis metrics; offline test double and mocked Pi, no model calls ([Pi-agent experiment](../experiments/pi_agents/README.md)) | `test_pi_agents` | frozen-policy teammate: `rl`; rest: — |
 
 **After a change,** run the modules of the area you touched first (fast feedback),
 then the full suite before committing. AGENTS.md lists the required test kinds

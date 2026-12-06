@@ -23,3 +23,4 @@ configs/pipelines/*.json
 !configs/pipelines/all_agents_round_robin.json
 runs/
 *.pt
+.pi-agent/

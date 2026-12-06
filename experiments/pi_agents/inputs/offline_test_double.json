@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "experiment": "pi_agents",
+  "name": "pi-offline-check",
+  "description": "OFFLINE plumbing check with the deterministic test double (no language model): two matched seeds x A, B, C focal seats with an HHH teammate through the real engine, mirroring focal_hhh_pilot_5seed. Results are not model results.",
+  "run_id": "offline-test-double",
+  "args": {
+    "conditions": [
+      "A",
+      "B",
+      "C"
+    ],
+    "seed": 20261205,
+    "match-seeds": 2,
+    "assignment": "rotate-focal",
+    "teammate": "HHH",
+    "opponents": "HHH",
+    "target-marks": 7,
+    "backend": "test-double",
+    "behavior-forecast": true,
+    "partner-lead-forecast": false,
+    "forecast-format": "keyed",
+    "forecast-failure": "keep-action",
+    "max-retries": 4
+  }
+}

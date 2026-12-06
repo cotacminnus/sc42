@@ -236,6 +236,7 @@ take are in the [command reference](docs/command_reference.md).
 | Worker processes and evaluation profiling | [Parallel execution](docs/parallel_execution.md), [evaluation performance](docs/evaluation_performance.md) |
 | OpenSpiel adapter | [OpenSpiel](docs/openspiel.md) |
 | Research status and next experiments | [Roadmap](docs/roadmap.md) |
+| Standalone sidequest: a focal Pi/LLM seat in three partner-modelling conditions beside a heuristic, Pi or frozen-policy teammate | [Pi-agent experiment](experiments/pi_agents/README.md) |
 
 ## Project map
 
@@ -254,6 +255,7 @@ take are in the [command reference](docs/command_reference.md).
 | `research/ppo/` | Optional PPO training (local, centralized or no critic; hand-marks or match-win objective), oracle label datasets, checkpoints, frozen-policy composition, model-guided search |
 | `examples/` | Runnable training, evaluation and benchmark commands, including `run_pipeline.py` |
 | `configs/pipelines/` | Example pipeline JSON files (other files in this directory are git-ignored) |
+| `experiments/pi_agents/` | Standalone Pi-agent experiment: its own runner, inputs, git-ignored outputs and analysis; not installed and not part of the pipeline |
 | `tests/`, `docs/` | Deterministic `unittest` coverage and technical documentation |
 | `runs/`, `logs/` | Generated checkpoints, results and logs (git-ignored) |
 

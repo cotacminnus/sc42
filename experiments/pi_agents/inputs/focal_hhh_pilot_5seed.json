@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "experiment": "pi_agents",
+  "name": "pi-focal-hhh-pilot-5seed",
+  "description": "Pilot: five matched seeds x one focal Pi seat in condition A (action only), B (fresh partner forecast + partner_next_trump) or C (B + persistent seat-private belief summary), partnered with the HHH heuristic against the same HHH opposing pair, complete first-to-7-mark matches, prompt v3 (identical public packet for A/B/C). Assignment rotate-focal: focal seat seed_index % 4, initial dealer (seed_index // 4) % 4, identical for the three conditions of a seed. Forecasts keyed by domino id; a forecast still malformed after 4 retries keeps the model's own legal action and is labelled (keep-action). The separate partner-lead diagnostic probe is off. 15 matches.",
+  "run_id": "focal-hhh-pilot-5seed",
+  "output_root": "experiments/pi_agents/outputs",
+  "args": {
+    "conditions": [
+      "A",
+      "B",
+      "C"
+    ],
+    "seed": 20261205,
+    "match-seeds": 5,
+    "assignment": "rotate-focal",
+    "teammate": "HHH",
+    "opponents": "HHH",
+    "target-marks": 7,
+    "backend": "pi",
+    "provider": "ollama",
+    "model": "qwen2.5-coder:7b",
+    "pi-agent-dir": ".pi-agent",
+    "request-timeout": 180,
+    "max-retries": 4,
+    "behavior-forecast": true,
+    "partner-lead-forecast": false,
+    "summary-max-chars": 400,
+    "forecast-format": "keyed",
+    "forecast-failure": "keep-action"
+  }
+}
