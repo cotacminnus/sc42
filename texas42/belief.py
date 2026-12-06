@@ -63,6 +63,7 @@ from .agents.base import PrivilegedState
 from .encoding import revealed_voids
 from .history import public_history
 from .models import Suit, Trump
+from .phases import Phase
 from .rules import follows_suit
 from .selfplay import Observation, observation_from_view
 from .state import HandResult, HandState
@@ -859,6 +860,17 @@ class ActionEstimate:
                            signed marks for the observer's team, else None.
     contract_made_rate     if every rollout finished: weighted share in which
                            the bidding team made its contract, else None.
+    win_rate               if every rollout finished: weighted share in which
+                           the OBSERVER's team won the hand (the engine credits
+                           it with the marks), whether it bid or defends.
+    expected_final_points  if every rollout finished: weighted mean of the
+                           observer team's final trick-and-count points for the
+                           hand (engine HandResult.team_points, 0-42), i.e.
+                           points already captured plus points gained.
+    rollouts               rollouts behind this estimate (one per world entry).
+    win_outcomes           if every rollout finished: 1.0/0.0 per world entry,
+                           in belief.worlds order (observer's team won or not),
+                           so callers can pair two actions world by world.
     """
 
     action_id: int
@@ -869,6 +881,10 @@ class ActionEstimate:
     advantage_standard_error: float
     expected_signed_marks: float | None
     contract_made_rate: float | None
+    win_rate: float | None = None
+    expected_final_points: float | None = None
+    rollouts: int = 0
+    win_outcomes: tuple[float, ...] | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -907,7 +923,8 @@ def evaluate_actions(obs: Observation, *, rng: random.Random, belief: Belief | N
                      leaf_evaluator: Callable[[HandState, int], float] | None = None,
                      samples: int = DEFAULT_SAMPLES, enumerate_below: int = DEFAULT_ENUMERATE_BELOW,
                      likelihood_policies: Sequence[AgentFactory] | None = None,
-                     epsilon: float = DEFAULT_EPSILON, objective: str = 'points') -> ActionEvaluation:
+                     epsilon: float = DEFAULT_EPSILON, objective: str = 'points',
+                     actions: Sequence[int] | None = None) -> ActionEvaluation:
     """Estimate the expected value of every legal action for the observer.
 
     Inputs:
@@ -942,6 +959,10 @@ def evaluate_actions(obs: Observation, *, rng: random.Random, belief: Belief | N
                         and for bid/trump decisions, where points ignore the
                         contract. Stopping before the hand ends then requires
                         a leaf_evaluator.
+      actions           optional subset of the legal action IDs to evaluate, in
+                        any order (default: all legal IDs). Worlds and rollout
+                        seeds do not depend on it, so each action's estimate is
+                        identical whatever else is evaluated alongside it.
     Output: ActionEvaluation. ActionEstimate.expected_points holds the expected
     objective value (points, or signed marks for objective='marks');
     ActionEvaluation.objective records which. best_action_id maximizes it
@@ -959,21 +980,29 @@ def evaluate_actions(obs: Observation, *, rng: random.Random, belief: Belief | N
     elif belief.observer != obs.seat:
         raise ValueError('Belief belongs to a different observer')
     team = obs.seat % 2
-    legal = tuple(obs.legal_action_ids)
+    all_legal = tuple(obs.legal_action_ids)
+    if actions is None:
+        legal = all_legal
+    else:
+        legal = tuple(actions)
+        if not legal or len(set(legal)) != len(legal) or not set(legal) <= set(all_legal):
+            raise ValueError('actions must be distinct legal action IDs')
     # Step 2: fill value tables, indexed [action index a][world index i].
-    # values: observer-team points; marks/made: hand diagnostics (dropped to
-    # None as soon as any rollout stops before the hand ends).
+    # values: observer-team points; marks/made/won/final: hand diagnostics
+    # (dropped to None as soon as any rollout stops before the hand ends).
     values = [[0.0] * len(belief.worlds) for _ in legal]
     marks: list[list[float]] | None = [[0.0] * len(belief.worlds) for _ in legal]
     made: list[list[float]] | None = [[0.0] * len(belief.worlds) for _ in legal]
+    won: list[list[float]] | None = [[0.0] * len(belief.worlds) for _ in legal]
+    final: list[list[float]] | None = [[0.0] * len(belief.worlds) for _ in legal]
     for i, world in enumerate(belief.worlds):
         base = world_state(obs, world)
         rollout_seed = rng.getrandbits(64)  # Shared by every action: common random numbers.
-        for a, _ in enumerate(legal):
-            # choices=(a,) plays legal[a] first: world_state guarantees each
-            # world has exactly the observation's legal IDs, so index a means
+        for a, action_id in enumerate(legal):
+            # choices=(index,) plays action_id first: world_state guarantees each
+            # world has exactly the observation's legal IDs, so the index means
             # the same move in every world.
-            rollout = simulate(base, rng=random.Random(rollout_seed), choices=(a,),
+            rollout = simulate(base, rng=random.Random(rollout_seed), choices=(all_legal.index(action_id),),
                                policies=rollout_policies, until=until, track_probability=False)
             if objective == 'points':
                 value = float(rollout.points_delta[team])
@@ -985,12 +1014,14 @@ def evaluate_actions(obs: Observation, *, rng: random.Random, belief: Belief | N
             if rollout.hand_result is None:
                 if leaf_evaluator is not None:
                     value += float(leaf_evaluator(rollout.final_state, obs.seat))
-                marks = made = None  # Some rollout stopped early: no hand diagnostics.
-            elif marks is not None and made is not None:
+                marks = made = won = final = None  # Some rollout stopped early: no hand diagnostics.
+            elif marks is not None and made is not None and won is not None and final is not None:
                 result = rollout.hand_result
                 sign = 1 if result.scoring_team == team else -1
                 marks[a][i] = sign * result.marks_awarded
                 made[a][i] = 1.0 if result.scoring_team == result.bidder % 2 else 0.0
+                won[a][i] = 1.0 if result.scoring_team == team else 0.0
+                final[a][i] = float(result.team_points[team])
             values[a][i] = value
     # Step 3: aggregate with the belief weights. The best action maximizes the
     # weighted mean (ties: lowest ID). Advantages compare every action with the
@@ -1006,13 +1037,265 @@ def evaluate_actions(obs: Observation, *, rng: random.Random, belief: Belief | N
         estimates.append(ActionEstimate(
             action_id, mean, std, se, advantage, advantage_se,
             None if marks is None else _weighted_stats(marks[a], weights)[0],
-            None if made is None else _weighted_stats(made[a], weights)[0]))
+            None if made is None else _weighted_stats(made[a], weights)[0],
+            None if won is None else _weighted_stats(won[a], weights)[0],
+            None if final is None else _weighted_stats(final[a], weights)[0],
+            len(belief.worlds), None if won is None else tuple(won[a])))
     return ActionEvaluation(obs.seat, tuple(estimates), legal[best], belief.world_count,
                             belief.mode, len(belief.worlds), belief.effective_sample_size, objective)
 
 
+# ---------------------------------------------------------------------------
+# 8. Play-move evaluation against a fixed continuation policy
+# ---------------------------------------------------------------------------
+#
+# Question answered: "given what I know now, which legal domino gives my team
+# the highest probability of winning this deal if all four seats then follow a
+# fixed policy (HHH by default)?"
+#
+# Method: draw N allocations of the unseen dominoes ONCE for the decision
+# (exactly uniform over the hard-consistent deals: hand sizes, played
+# dominoes, voids revealed by follow-suit; NO soft evidence from bids or play
+# choices), or list them all (sampling='exhaustive'). For every (allocation,
+# legal move): rebuild a private state through the engine, force the move, and
+# let the continuation policy play every later decision, each seat seeing only
+# its own Observation, to the end of the hand. All moves share the same
+# allocations and, per allocation and replicate, the same rollout seed
+# (evaluate_actions), so differences between moves are paired.
+#
+# This is a decision against a FIXED continuation, not a game-theoretic value:
+# it does not model the opponents adapting, nor the acting player improving
+# on the policy later (the policy also plays the acting player's later turns).
+
+SAMPLING_METHODS = {
+    'uniform': 'uniform over hard-constraint-consistent allocations (hand sizes, played dominoes, '
+               'follow-suit voids); no bidding or play-choice likelihood',
+    'exhaustive': 'every hard-constraint-consistent allocation once (exact under the uniform prior); '
+                  'no bidding or play-choice likelihood',
+}
+
+
+class AllocationShortfall(RuntimeError):
+    """Fewer usable allocations than requested; nothing is silently scaled down."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlayMoveRow:
+    """One legal domino. win_probability and mean_final_points are for the
+    ACTING seat's team, over completed allocations (x replicates)."""
+
+    action_id: int
+    domino: str
+    completed_allocations: int
+    rollouts: int
+    win_probability: float
+    win_standard_error: float | None
+    mean_final_points: float
+    best_win_probability: bool
+    best_mean_points: bool
+    # 1.0/0.0 per rollout, allocation-major: allocation i's replicates are
+    # entries i*replicates .. i*replicates + replicates - 1.
+    win_outcomes: tuple[float, ...] = field(default=(), repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class PlayMoveEvaluation:
+    seat: int
+    team: int
+    acting_team_role: str  # 'declarer' or 'defender'
+    continuation: str
+    sampling: str
+    sampling_description: str
+    seed: int
+    requested_allocations: int
+    completed_allocations: int
+    distinct_allocations: int
+    consistent_allocations: int
+    replicates: int
+    deterministic: bool  # continuation makes no random play choices (one rollout is exact)
+    shortfall: str | None
+    rows: tuple[PlayMoveRow, ...]
+    best_win_actions: tuple[int, ...]
+    best_points_actions: tuple[int, ...]
+    # The completed allocations, aligned with every row's win_outcomes
+    # (allocation i owns outcome entries i*replicates .. +replicates-1).
+    allocations: tuple[PrivilegedState, ...] = field(default=(), repr=False)
+
+
+def _continuation(policy) -> tuple[str, tuple, bool]:
+    """(label, four factories, deterministic). After a play move only the play
+    delegate acts, so a built-in variant is deterministic iff it plays
+    'heuristic'. Custom factories are treated as random (never labelled exact)."""
+    if isinstance(policy, str):
+        from .agents.hybrid import VARIANTS, variant_factory
+        if policy not in VARIANTS:
+            raise ValueError(f'Unknown continuation variant {policy!r}; choose from {", ".join(VARIANTS)}')
+        return policy, (variant_factory(policy),) * 4, VARIANTS[policy][2] == 'heuristic'
+    label, factories = policy
+    if len(factories) != 4:
+        raise ValueError('A custom continuation needs (label, four factories)')
+    return str(label), tuple(factories), False
+
+
+def evaluate_play_moves(obs: Observation, *, allocations: int = DEFAULT_SAMPLES, seed: int,
+                        continuation='HHH', sampling: str = 'uniform', replicates: int = 1,
+                        actions: Sequence[int] | None = None,
+                        allow_shortfall: bool = False) -> PlayMoveEvaluation:
+    """Rank the acting seat's legal dominoes by its team's deal-win probability.
+
+    Inputs:
+      obs           the acting seat's ordinary play-phase Observation; nothing
+                    else about the deal is read.
+      allocations   sampling='uniform': exactly this many allocations, drawn
+                    i.i.d. (duplicates possible when few deals remain).
+                    sampling='exhaustive': the most allocations allowed; every
+                    consistent allocation is used once, or AllocationShortfall
+                    is raised when there are more.
+      seed          one integer: allocations first, then one rollout seed per
+                    (allocation, replicate), shared by every candidate move.
+      continuation  a variant name (default 'HHH', applied to all four seats)
+                    or (label, four arena factories).
+      replicates    rollouts per (allocation, move). A deterministic policy
+                    such as HHH needs 1; for policies with random choices each
+                    replicate gets its own seed, identical across moves.
+      actions       optional candidate subset/order; rows are reported in
+                    action-ID order and do not depend on it.
+    "Winning the deal" uses the engine's terminal scoring: the acting team wins
+    when HandResult credits it with the marks, as declarer (contract made) or
+    defender (contract set). mean_final_points is the team's final
+    trick-and-count points (HandResult.team_points). The source observation is
+    never modified; every rollout runs on a private engine state.
+    """
+    if obs.phase != Phase.PLAY:
+        raise ValueError('evaluate_play_moves expects a play-phase observation')
+    if sampling not in SAMPLING_METHODS:
+        raise ValueError(f'sampling must be one of {tuple(SAMPLING_METHODS)}')
+    if type(allocations) is not int or allocations < 1 or type(replicates) is not int or replicates < 1:
+        raise ValueError('allocations and replicates must be positive integers')
+    label, factories, deterministic = _continuation(continuation)
+    rng = random.Random(seed)
+    constraints = hidden_constraints(obs)
+    count = count_worlds(constraints)
+    if sampling == 'exhaustive':
+        if count > allocations:
+            raise AllocationShortfall(f'{count} consistent allocations exceed the requested maximum {allocations}; '
+                                      'raise --allocations or use uniform sampling')
+        drawn = list(enumerate_worlds(constraints))
+    else:
+        drawn = [sample_world(constraints, rng) for _ in range(allocations)]
+    requested = len(drawn)
+    usable, problems = [], []
+    for world in drawn:
+        try:
+            world_state(obs, world)  # Validates the reconstruction through the engine.
+            usable.append(world)
+        except ValueError as exc:
+            problems.append(str(exc))
+    shortfall = None
+    if len(usable) < requested:
+        shortfall = (f'{requested - len(usable)} of {requested} allocations could not be reconstructed '
+                     f'({problems[0]})')
+        if not allow_shortfall or not usable:
+            raise AllocationShortfall(shortfall)
+    worlds = tuple(w for w in usable for _ in range(replicates))
+    belief = Belief(obs.seat, constraints, count, 'enumerated' if sampling == 'exhaustive' else 'sampled',
+                    worlds, tuple(1.0 / len(worlds) for _ in worlds), 'uniform')
+    evaluation = evaluate_actions(obs, rng=rng, belief=belief, rollout_policies=factories, until='hand',
+                                  objective='points', actions=actions)
+    estimates = sorted(evaluation.estimates, key=lambda e: e.action_id)
+    if any(e.win_rate is None for e in estimates):
+        raise RuntimeError('A rollout stopped before the end of the hand')
+    best_win = max(e.win_rate for e in estimates)
+    best_points = max(e.expected_final_points for e in estimates)
+    exact = sampling == 'exhaustive' and deterministic
+    rows = tuple(PlayMoveRow(
+        e.action_id, str(PLAY_ACTIONS[e.action_id]), len(usable), e.rollouts, e.win_rate,
+        None if exact else math.sqrt(e.win_rate * (1 - e.win_rate) / len(usable)),
+        e.expected_final_points, math.isclose(e.win_rate, best_win, abs_tol=1e-12),
+        math.isclose(e.expected_final_points, best_points, abs_tol=1e-12), e.win_outcomes) for e in estimates)
+    bidder = obs.view.bidder
+    return PlayMoveEvaluation(
+        obs.seat, obs.seat % 2, 'declarer' if bidder % 2 == obs.seat % 2 else 'defender', label, sampling,
+        SAMPLING_METHODS[sampling], seed, requested, len(usable), len(set(usable)), count, replicates,
+        deterministic, shortfall,
+        rows, tuple(r.action_id for r in rows if r.best_win_probability),
+        tuple(r.action_id for r in rows if r.best_mean_points), tuple(usable))
+
+
+
+@dataclass(frozen=True, slots=True)
+class MoveComparison:
+    """Paired comparison of moves A and B on the SAME rollouts (allocation, replicate).
+
+    Counts are over rollouts. difference = P(win|A) - P(win|B) for the acting
+    team. standard_error is None when exact or when it cannot be estimated
+    (see error_basis for which applies).
+    """
+
+    action_a: int
+    action_b: int
+    rollouts: int
+    allocations: int
+    both_win: int
+    only_a_wins: int
+    only_b_wins: int
+    both_lose: int
+    difference: float
+    standard_error: float | None
+    exact: bool
+    error_basis: str
+
+
+def compare_play_moves(evaluation: PlayMoveEvaluation, action_a: int, action_b: int) -> MoveComparison:
+    """Pair two evaluated moves using the rollout outcomes already produced.
+
+    Both rows came from the same allocations and rollout seeds, so outcome k of
+    A and outcome k of B are the same hypothetical deal and continuation seed.
+    Error: the replicate differences are first averaged within each allocation
+    draw, d_i. Sampled: SE = sd(d_i) / sqrt(n), allocations being i.i.d. draws.
+    Exhaustive with a deterministic continuation: every allocation is used
+    once with its only possible rollout, so the gap is exact under the model
+    (uniform prior, fixed continuation). Exhaustive with a random continuation:
+    only continuation noise remains, SE = sqrt(sum_i s_i^2 / r) / n from the
+    within-allocation replicate variances s_i^2 (needs r >= 2).
+    """
+    rows = {r.action_id: r for r in evaluation.rows}
+    if action_a == action_b or action_a not in rows or action_b not in rows:
+        raise ValueError(f'Compare two different evaluated moves from {sorted(rows)}')
+    a, b = rows[action_a].win_outcomes, rows[action_b].win_outcomes
+    r, n = evaluation.replicates, evaluation.completed_allocations
+    if not a or len(a) != len(b) or len(a) != r * n:
+        raise ValueError('Evaluation lacks paired rollout outcomes')
+    both = sum(1 for x, y in zip(a, b) if x and y)
+    only_a = sum(1 for x, y in zip(a, b) if x and not y)
+    only_b = sum(1 for x, y in zip(a, b) if y and not x)
+    diffs = [x - y for x, y in zip(a, b)]
+    per_allocation = [diffs[i * r:(i + 1) * r] for i in range(n)]
+    means = [sum(d) / r for d in per_allocation]
+    difference = sum(means) / n
+    exact = evaluation.sampling == 'exhaustive' and evaluation.deterministic
+    se: float | None = None
+    if exact:
+        basis = 'exact: every consistent allocation once, deterministic continuation'
+    elif evaluation.sampling == 'exhaustive':
+        if r >= 2:
+            within = sum(sum((x - m) ** 2 for x in d) / (r - 1) for d, m in zip(per_allocation, means))
+            se = math.sqrt(within / r) / n
+            basis = 'continuation noise only: within-allocation replicate variance'
+        else:
+            basis = 'unavailable: random continuation with one replicate'
+    elif n >= 2:
+        se = math.sqrt(sum((m - difference) ** 2 for m in means) / (n - 1) / n)
+        basis = f'paired over {n} allocation draws (replicates averaged within each draw)'
+    else:
+        basis = 'unavailable: one allocation draw'
+    return MoveComparison(action_a, action_b, len(a), n, both, only_a, only_b,
+                          len(a) - both - only_a - only_b, difference, se, exact, basis)
+
+
 __all__ = [
-    'ActionEstimate', 'ActionEvaluation', 'Belief', 'HiddenConstraints', 'Rollout',
-    'build_belief', 'count_worlds', 'enumerate_worlds', 'evaluate_actions', 'hidden_constraints',
+    'ActionEstimate', 'ActionEvaluation', 'AllocationShortfall', 'Belief', 'MoveComparison', 'PlayMoveEvaluation', 'PlayMoveRow', 'HiddenConstraints', 'Rollout',
+    'build_belief', 'compare_play_moves', 'count_worlds', 'enumerate_worlds', 'evaluate_actions', 'evaluate_play_moves',
+    'hidden_constraints',
     'policy_likelihood', 'sample_world', 'simulate', 'tile_marginals', 'world_state',
 ]

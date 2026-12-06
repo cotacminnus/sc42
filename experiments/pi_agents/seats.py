@@ -30,6 +30,55 @@ class DecisionFailure(RuntimeError):
         self.outcome = outcome
 
 
+def bounded_attempts(backend, max_retries: int, system: str, build_user, validate, *,
+                     keep_action: bool = False) -> Outcome:
+    """Bounded retries in fresh contexts. Each attempt records the proposed action,
+    whether it was legal, whether the forecast part was valid, and the corrective
+    feedback it was given (None on the first attempt). Raises DecisionFailure
+    after max_retries + 1 failed attempts; nothing is substituted, except the
+    labelled keep_action fallback (the model's own legal action) described below."""
+    outcome = Outcome()
+    rejection = None
+    rejected_action = None
+    for attempt in range(1, max_retries + 2):
+        user = build_user(rejection)
+        record = {'attempt': attempt, 'status': 'ok', 'error_kind': None, 'error': None,
+                  'feedback': rejection, 'action': None, 'action_legal': None, 'forecast_valid': None,
+                  'latency_s': None, 'tokens': None, 'reply_text': None}
+        try:
+            reply = backend.complete(system, user)
+            record.update(latency_s=reply.latency_s, tokens=reply.tokens, reply_text=reply.text)
+            outcome.result = validate(parse_object(reply.text))
+            record.update(action=outcome.result.get('label'), action_legal=True if 'label' in outcome.result
+                          else None, forecast_valid=True if outcome.result.get('probabilities') is not None
+                          else None)
+            outcome.attempts.append(record)
+            return outcome
+        except BackendError as exc:
+            record.update(status='failed', error_kind=exc.kind, error=str(exc), latency_s=exc.latency_s)
+            rejection = None
+        except ResponseError as exc:
+            record.update(status='failed', error_kind=exc.kind, error=str(exc), action=exc.proposed)
+            if exc.kind == 'illegal_action':
+                record['action_legal'] = False
+            elif exc.kind == 'malformed_forecast':
+                record.update(action_legal=True, forecast_valid=False)
+            rejection = f'{exc.kind}: {exc}'
+            if exc.action is not None:
+                rejected_action = (attempt, *exc.action)
+        outcome.attempts.append(record)
+    kind = outcome.attempts[-1]['error_kind']
+    if keep_action and rejected_action is not None:
+        # Labelled fallback: the model's own legal action from its latest reply whose only
+        # defect was the forecast/summary; that decision has no forecast.
+        attempt, label, action_id = rejected_action
+        outcome.result = {'label': label, 'action_id': action_id, 'probabilities': None, 'behavior': None,
+                          'summary': None, 'extra_keys': [], 'forecast_failed': True,
+                          'fallback_attempt': attempt}
+        return outcome
+    raise DecisionFailure(kind, outcome)
+
+
 class PiSeat:
     def __init__(self, seat: int, condition: str, backend, *, max_retries: int, summary_limit: int,
                  forecast_format: str = 'array', keep_action_on_forecast_failure: bool = False):
@@ -49,49 +98,8 @@ class PiSeat:
         self.summary = None
 
     def _attempts(self, system, build_user, validate, *, keep_action=False) -> Outcome:
-        """Bounded retries. Each attempt records the proposed action, whether it was
-        legal, whether the forecast part was valid, and the corrective feedback it
-        was given (None on the first attempt)."""
-        outcome = Outcome()
-        rejection = None
-        rejected_action = None
-        for attempt in range(1, self.max_retries + 2):
-            user = build_user(rejection)
-            record = {'attempt': attempt, 'status': 'ok', 'error_kind': None, 'error': None,
-                      'feedback': rejection, 'action': None, 'action_legal': None, 'forecast_valid': None,
-                      'latency_s': None, 'tokens': None, 'reply_text': None}
-            try:
-                reply = self.backend.complete(system, user)
-                record.update(latency_s=reply.latency_s, tokens=reply.tokens, reply_text=reply.text)
-                outcome.result = validate(parse_object(reply.text))
-                record.update(action=outcome.result.get('label'), action_legal=True if 'label' in outcome.result
-                              else None, forecast_valid=True if outcome.result.get('probabilities') is not None
-                              else None)
-                outcome.attempts.append(record)
-                return outcome
-            except BackendError as exc:
-                record.update(status='failed', error_kind=exc.kind, error=str(exc), latency_s=exc.latency_s)
-                rejection = None
-            except ResponseError as exc:
-                record.update(status='failed', error_kind=exc.kind, error=str(exc), action=exc.proposed)
-                if exc.kind == 'illegal_action':
-                    record['action_legal'] = False
-                elif exc.kind == 'malformed_forecast':
-                    record.update(action_legal=True, forecast_valid=False)
-                rejection = f'{exc.kind}: {exc}'
-                if exc.action is not None:
-                    rejected_action = (attempt, *exc.action)
-            outcome.attempts.append(record)
-        kind = outcome.attempts[-1]['error_kind']
-        if keep_action and rejected_action is not None:
-            # Labelled fallback: the model's own legal action from its latest reply whose only
-            # defect was the forecast/summary; that decision has no forecast.
-            attempt, label, action_id = rejected_action
-            outcome.result = {'label': label, 'action_id': action_id, 'probabilities': None, 'behavior': None,
-                              'summary': None, 'extra_keys': [], 'forecast_failed': True,
-                              'fallback_attempt': attempt}
-            return outcome
-        raise DecisionFailure(kind, outcome)
+        return bounded_attempts(self.backend, self.max_retries, system, build_user, validate,
+                                keep_action=keep_action)
 
     def decide(self, packet: dict, legal: dict[str, int], unseen: list[str], *, behavior: bool = False) -> Outcome:
         """One model request per attempt; returns the validated action (and forecast).

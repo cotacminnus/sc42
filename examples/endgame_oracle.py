@@ -17,13 +17,12 @@ from texas42.selfplay import observation_from_view
 from texas42.state import HandState
 
 
-def generate_endgame(seed: int, remaining: int, *, policy: str = 'HHR',
-                     partial_plays: int = 0) -> HandState:
-    """Stop legal policy play at a trick boundary, then optionally advance 0–3 moves."""
-    if type(remaining) is not int or remaining not in range(1, 8):
-        raise ValueError('remaining must be 1–7')
-    if type(partial_plays) is not int or partial_plays not in range(4):
-        raise ValueError('partial_plays must be 0–3')
+def seeded_deal(seed: int, policy: str = 'HHR') -> tuple[HandState, list]:
+    """Fresh hand for deal `seed` (shaker seed % 4) and the four seeded policy agents.
+
+    Shared by generate_endgame and other position generators, so every
+    generator reaches the same states from the same seed.
+    """
     deal = generate_schedule(1, seed, shaker=seed % 4)[0]
     state = HandState([[PLAY_ACTIONS[i] for i in hand] for hand in deal.hands],
                       deal.shaker, (0, 0), 7)
@@ -31,6 +30,17 @@ def generate_endgame(seed: int, remaining: int, *, policy: str = 'HHR',
     agents = [factory(seat, seed + seat) for seat in range(4)]
     for seat, agent in enumerate(agents):
         agent.reset(seat)
+    return state, agents
+
+
+def generate_endgame(seed: int, remaining: int, *, policy: str = 'HHR',
+                     partial_plays: int = 0) -> HandState:
+    """Stop legal policy play at a trick boundary, then optionally advance 0–3 moves."""
+    if type(remaining) is not int or remaining not in range(1, 8):
+        raise ValueError('remaining must be 1–7')
+    if type(partial_plays) is not int or partial_plays not in range(4):
+        raise ValueError('partial_plays must be 0–3')
+    state, agents = seeded_deal(seed, policy)
     while state.phase != Phase.PLAY or len(state.completed) < 7 - remaining:
         obs = observation_from_view(state.view(), ruleset_id=state.ruleset_id)
         state.apply(agents[obs.seat].act(obs))

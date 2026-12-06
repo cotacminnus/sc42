@@ -20,7 +20,10 @@ PROMPT_VERSION = 'pi42-prompts-v3'
 CONDITIONS = ('A', 'B', 'C')
 PROBABILITY_DECIMALS = 2
 
-RULES = """You are one player in a game of Texas 42 (dominoes), playing with a partner against two opponents.
+# GAME_RULES is the rules text shared with other prompt families (partner_reveal);
+# RULES appends the match objective and the packet description. The composed
+# RULES string is unchanged, so pi42-prompts-v3 fingerprints are unchanged.
+GAME_RULES = """You are one player in a game of Texas 42 (dominoes), playing with a partner against two opponents.
 
 RULES (house ruleset cadets_base_v1)
 - 28 double-six dominoes; four seats 0-3. Partners sit opposite: seats 0 & 2 are a team, seats 1 & 3 are a team. Each seat holds 7 dominoes. A domino "6-4" has ends 6 and 4.
@@ -29,7 +32,9 @@ RULES (house ruleset cadets_base_v1)
 - Play: the bid winner leads the first trick; each trick's winner leads the next. A trump domino belongs only to the trump suit. Any other lead's suit is its higher end. You must follow the led suit if you can; otherwise play anything. The highest trump wins the trick; if no trump was played, the highest domino of the led suit wins. Within a suit the double is highest, then by the other end.
 - Points: every trick is worth 1 point; count dominoes add 5-5 and 6-4 = 10 points each, 5-0, 4-1 and 3-2 = 5 points each. 42 points per deal; all seven tricks are always played.
 - Scoring: if the bidding team takes at least its bid (all 42 for a mark bid) it wins the bid's marks (1 for any point bid, N for an N-mark bid); otherwise the opponents win those marks.
-- Match: deals continue, with the dealer moving one seat to the left, until a team reaches the target marks. Your objective is to WIN THE MATCH for your team.
+"""
+
+RULES = GAME_RULES + """- Match: deals continue, with the dealer moving one seat to the left, until a team reaches the target marks. Your objective is to WIN THE MATCH for your team.
 
 INPUT
 You receive one JSON object. decision_packet contains only what your seat can see: your hand, seats, dealer, match score, earlier deal results, the auction, the contract, completed tricks with winners and points, the current trick, hand points, how many dominoes each seat still holds, unseen_dominoes (every domino that is neither in your hand nor already played, in a fixed order) with unseen_count, and your legal actions. Hidden hands are never shown. required_fields lists the fields your reply must contain for this decision.

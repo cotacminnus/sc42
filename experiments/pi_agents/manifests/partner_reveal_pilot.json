@@ -1,0 +1,1124 @@
+{
+ "schema": 1,
+ "experiment": "partner_reveal",
+ "split": "pilot",
+ "seed_rule": "deal seed = 1000000000 + index; index 0..39",
+ "deal_seeds": [
+  1000000000,
+  1000000039
+ ],
+ "position_policy": "HHH",
+ "eligibility": {
+  "min_tricks_remaining": 2,
+  "max_tricks_remaining": 3,
+  "min_legal_moves": 2,
+  "plays_in_trick": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "pick": "first"
+ },
+ "tricks_remaining_definition": "7 minus the number of completed tricks; the trick in progress counts as remaining (any play in trick 5 has 3 remaining, in trick 6 has 2)",
+ "counts": {
+  "deals_attempted": 40,
+  "eligible_positions": 40,
+  "excluded": 0,
+  "exclusion_reasons": {},
+  "by_role": {
+   "declarer": 30,
+   "defender": 10
+  },
+  "by_tricks_remaining": {
+   "3": 40
+  },
+  "by_plays_in_trick": {
+   "0": 40
+  }
+ },
+ "positions": [
+  {
+   "position_id": "pilot-000000",
+   "deal_seed": 1000000000,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    3,
+    4,
+    23
+   ],
+   "legal_labels": [
+    "2-0",
+    "2-1",
+    "6-2"
+   ],
+   "state_fingerprint": "1274f2d9e7a435fe",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000001",
+   "deal_seed": 1000000001,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "defender",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    16,
+    18,
+    25
+   ],
+   "legal_labels": [
+    "5-1",
+    "5-3",
+    "6-4"
+   ],
+   "state_fingerprint": "377428f89ae54cfb",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000002",
+   "deal_seed": 1000000002,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    13,
+    15,
+    26
+   ],
+   "legal_labels": [
+    "4-3",
+    "5-0",
+    "6-5"
+   ],
+   "state_fingerprint": "199f3818d785f8a9",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000003",
+   "deal_seed": 1000000003,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "defender",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    15,
+    18,
+    26
+   ],
+   "legal_labels": [
+    "5-0",
+    "5-3",
+    "6-5"
+   ],
+   "state_fingerprint": "e7fe386f4d61c2b0",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000004",
+   "deal_seed": 1000000004,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    2,
+    8
+   ],
+   "legal_labels": [
+    "0-0",
+    "1-1",
+    "3-2"
+   ],
+   "state_fingerprint": "c2dbbf27018ca9f5",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000005",
+   "deal_seed": 1000000005,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    3,
+    4,
+    19
+   ],
+   "legal_labels": [
+    "2-0",
+    "2-1",
+    "5-4"
+   ],
+   "state_fingerprint": "f31162dbf6ee8913",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000006",
+   "deal_seed": 1000000006,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "defender",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    11,
+    22,
+    23
+   ],
+   "legal_labels": [
+    "4-1",
+    "6-1",
+    "6-2"
+   ],
+   "state_fingerprint": "a3f62ee626d10057",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000007",
+   "deal_seed": 1000000007,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "defender",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    10,
+    12,
+    15
+   ],
+   "legal_labels": [
+    "4-0",
+    "4-2",
+    "5-0"
+   ],
+   "state_fingerprint": "4b62442af1f9633e",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000008",
+   "deal_seed": 1000000008,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    6,
+    23,
+    24
+   ],
+   "legal_labels": [
+    "3-0",
+    "6-2",
+    "6-3"
+   ],
+   "state_fingerprint": "b10e2991cf47627c",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000009",
+   "deal_seed": 1000000009,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "defender",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    6,
+    21,
+    26
+   ],
+   "legal_labels": [
+    "3-0",
+    "6-0",
+    "6-5"
+   ],
+   "state_fingerprint": "f274a3994edc0922",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000010",
+   "deal_seed": 1000000010,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    8,
+    10,
+    22
+   ],
+   "legal_labels": [
+    "3-2",
+    "4-0",
+    "6-1"
+   ],
+   "state_fingerprint": "ab17049be9f0e101",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000011",
+   "deal_seed": 1000000011,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    1,
+    17,
+    25
+   ],
+   "legal_labels": [
+    "1-0",
+    "5-2",
+    "6-4"
+   ],
+   "state_fingerprint": "1365522b09568667",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000012",
+   "deal_seed": 1000000012,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    2,
+    13,
+    15
+   ],
+   "legal_labels": [
+    "1-1",
+    "4-3",
+    "5-0"
+   ],
+   "state_fingerprint": "89cce03fd7f8e840",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000013",
+   "deal_seed": 1000000013,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    4,
+    18
+   ],
+   "legal_labels": [
+    "0-0",
+    "2-1",
+    "5-3"
+   ],
+   "state_fingerprint": "878ac140fba31a25",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000014",
+   "deal_seed": 1000000014,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "37",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    3,
+    21
+   ],
+   "legal_labels": [
+    "0-0",
+    "2-0",
+    "6-0"
+   ],
+   "state_fingerprint": "1075a0aca2341aae",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000015",
+   "deal_seed": 1000000015,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "2 marks",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    4,
+    7,
+    21
+   ],
+   "legal_labels": [
+    "2-1",
+    "3-1",
+    "6-0"
+   ],
+   "state_fingerprint": "3536b15a2dc6ea8e",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000016",
+   "deal_seed": 1000000016,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    4,
+    6,
+    16
+   ],
+   "legal_labels": [
+    "2-1",
+    "3-0",
+    "5-1"
+   ],
+   "state_fingerprint": "da6326399d02bab5",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000017",
+   "deal_seed": 1000000017,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "defender",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    5,
+    9,
+    14
+   ],
+   "legal_labels": [
+    "2-2",
+    "3-3",
+    "4-4"
+   ],
+   "state_fingerprint": "50424bd2379fab98",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000018",
+   "deal_seed": 1000000018,
+   "decision_index": 21,
+   "seat": 1,
+   "team": 1,
+   "role": "defender",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    2,
+    18
+   ],
+   "legal_labels": [
+    "0-0",
+    "1-1",
+    "5-3"
+   ],
+   "state_fingerprint": "8135bbf0ab091fe8",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000019",
+   "deal_seed": 1000000019,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    6,
+    22,
+    25
+   ],
+   "legal_labels": [
+    "3-0",
+    "6-1",
+    "6-4"
+   ],
+   "state_fingerprint": "c274fecab2a459db",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000020",
+   "deal_seed": 1000000020,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    5,
+    14,
+    19
+   ],
+   "legal_labels": [
+    "2-2",
+    "4-4",
+    "5-4"
+   ],
+   "state_fingerprint": "7fe104c463f7ea28",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000021",
+   "deal_seed": 1000000021,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    8,
+    9,
+    18
+   ],
+   "legal_labels": [
+    "3-2",
+    "3-3",
+    "5-3"
+   ],
+   "state_fingerprint": "19d0733b0bb7ffba",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000022",
+   "deal_seed": 1000000022,
+   "decision_index": 21,
+   "seat": 1,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    3,
+    4,
+    5
+   ],
+   "legal_labels": [
+    "2-0",
+    "2-1",
+    "2-2"
+   ],
+   "state_fingerprint": "defd4558895ea453",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000023",
+   "deal_seed": 1000000023,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "defender",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    9,
+    14
+   ],
+   "legal_labels": [
+    "0-0",
+    "3-3",
+    "4-4"
+   ],
+   "state_fingerprint": "2ab59461d185e8ea",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000024",
+   "deal_seed": 1000000024,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    2,
+    20,
+    25
+   ],
+   "legal_labels": [
+    "1-1",
+    "5-5",
+    "6-4"
+   ],
+   "state_fingerprint": "e879bdfac7ec0c87",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000025",
+   "deal_seed": 1000000025,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "defender",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    6,
+    11,
+    21
+   ],
+   "legal_labels": [
+    "3-0",
+    "4-1",
+    "6-0"
+   ],
+   "state_fingerprint": "b7cc2ca4e7b77e09",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000026",
+   "deal_seed": 1000000026,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    3,
+    4,
+    22
+   ],
+   "legal_labels": [
+    "2-0",
+    "2-1",
+    "6-1"
+   ],
+   "state_fingerprint": "c1ef996d19eaff51",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000027",
+   "deal_seed": 1000000027,
+   "decision_index": 21,
+   "seat": 1,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    1,
+    15,
+    21
+   ],
+   "legal_labels": [
+    "1-0",
+    "5-0",
+    "6-0"
+   ],
+   "state_fingerprint": "4f67d4ca7a251dbd",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000028",
+   "deal_seed": 1000000028,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    4,
+    15
+   ],
+   "legal_labels": [
+    "0-0",
+    "2-1",
+    "5-0"
+   ],
+   "state_fingerprint": "d68c6a5ecd50a745",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000029",
+   "deal_seed": 1000000029,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    6,
+    11,
+    16
+   ],
+   "legal_labels": [
+    "3-0",
+    "4-1",
+    "5-1"
+   ],
+   "state_fingerprint": "fa152b5113c3a4a8",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000030",
+   "deal_seed": 1000000030,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    5,
+    7,
+    23
+   ],
+   "legal_labels": [
+    "2-2",
+    "3-1",
+    "6-2"
+   ],
+   "state_fingerprint": "0415f47a8116eaff",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000031",
+   "deal_seed": 1000000031,
+   "decision_index": 21,
+   "seat": 1,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    5,
+    8,
+    24
+   ],
+   "legal_labels": [
+    "2-2",
+    "3-2",
+    "6-3"
+   ],
+   "state_fingerprint": "bec86f067e793eef",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000032",
+   "deal_seed": 1000000032,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    2,
+    5,
+    21
+   ],
+   "legal_labels": [
+    "1-1",
+    "2-2",
+    "6-0"
+   ],
+   "state_fingerprint": "6a1750f85ee3856c",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000033",
+   "deal_seed": 1000000033,
+   "decision_index": 21,
+   "seat": 1,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    9,
+    15,
+    25
+   ],
+   "legal_labels": [
+    "3-3",
+    "5-0",
+    "6-4"
+   ],
+   "state_fingerprint": "c3c9be6bba287a77",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000034",
+   "deal_seed": 1000000034,
+   "decision_index": 21,
+   "seat": 0,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    15,
+    23,
+    26
+   ],
+   "legal_labels": [
+    "5-0",
+    "6-2",
+    "6-5"
+   ],
+   "state_fingerprint": "2c3763f4dfb75f16",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000035",
+   "deal_seed": 1000000035,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    1,
+    4,
+    12
+   ],
+   "legal_labels": [
+    "1-0",
+    "2-1",
+    "4-2"
+   ],
+   "state_fingerprint": "0c63f1dc7d246813",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000036",
+   "deal_seed": 1000000036,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 0,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    17,
+    23
+   ],
+   "legal_labels": [
+    "0-0",
+    "5-2",
+    "6-2"
+   ],
+   "state_fingerprint": "8a33d187a9ae93e3",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000037",
+   "deal_seed": 1000000037,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "defender",
+   "bidder": 1,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    0,
+    18,
+    21
+   ],
+   "legal_labels": [
+    "0-0",
+    "5-3",
+    "6-0"
+   ],
+   "state_fingerprint": "35988bfd21b1c804",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  },
+  {
+   "position_id": "pilot-000038",
+   "deal_seed": 1000000038,
+   "decision_index": 21,
+   "seat": 2,
+   "team": 0,
+   "role": "declarer",
+   "bidder": 2,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    1,
+    6,
+    21
+   ],
+   "legal_labels": [
+    "1-0",
+    "3-0",
+    "6-0"
+   ],
+   "state_fingerprint": "f25d4cad68089d47",
+   "condition_order": [
+    "reveal",
+    "ordinary"
+   ]
+  },
+  {
+   "position_id": "pilot-000039",
+   "deal_seed": 1000000039,
+   "decision_index": 21,
+   "seat": 3,
+   "team": 1,
+   "role": "declarer",
+   "bidder": 3,
+   "bid": "30",
+   "tricks_remaining": 3,
+   "plays_in_trick": 0,
+   "legal_action_ids": [
+    6,
+    12,
+    14
+   ],
+   "legal_labels": [
+    "3-0",
+    "4-2",
+    "4-4"
+   ],
+   "state_fingerprint": "dd3c0e44d3f43e5a",
+   "condition_order": [
+    "ordinary",
+    "reveal"
+   ]
+  }
+ ],
+ "exclusions": [],
+ "manifest_hash": "afbbd613a66892c6"
+}

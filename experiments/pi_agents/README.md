@@ -33,6 +33,10 @@ things differ: the treatment instructions in the system prompt, the
 `previous_belief_summary`. Before v3, A did not receive the unseen list. v3
 removes that information confound.
 
+A second, single-move experiment asks whether revealing the partner's
+remaining hand improves the LLM's next move; see
+[Partner-hand reveal experiment](#partner-hand-reveal-experiment).
+
 This experiment is not part of `examples.run_pipeline`. It has its own entry
 point, input directory (`experiments/pi_agents/inputs/`) and output root
 (`experiments/pi_agents/outputs/`, git-ignored). It changes no shared code.
@@ -131,6 +135,135 @@ possible, for example `--set teammate=pi-A` or `--set 'conditions=["C"]'`), and
 exists requires `--resume`. A different configuration, prompt version or packet
 version is refused under the same run ID.
 
+## Partner-hand reveal experiment
+
+A second, independent experiment (`partner_reveal.py`). **Question:** does
+revealing the partner's remaining hand to an LLM improve its next-move choice in
+late-game Texas 42, when HHH controls every seat afterwards, the LLM's own
+later turns included? **Primary result:** the change in the acting team's
+deal-win rate caused by the reveal, paired on the same positions. Nothing here
+trains anything.
+
+**Design.**
+1. *Held-out positions, frozen first.* Deal seed = `1_000_000_000 + i`
+   (pilot), `2_000_000_000 + i` (evaluation) or `3_000_000_000 + i` (offline
+   smoke), so the splits are disjoint by construction. HHH bids and plays each
+   deal (the same `seeded_deal` generator as `examples.endgame_oracle`), and
+   each deal gives at most one decision. Default rule: the **first** play
+   decision with **2 or 3 tricks remaining** and **at least 2 legal moves**.
+   *Tricks remaining* = 7 − completed tricks; the trick in progress counts
+   (any play in trick 5 has 3 remaining, in trick 6 has 2). Under this default
+   every selected decision is the **lead of trick 5**: a leader with three
+   dominoes always has 2+ legal moves. To sample follows instead, use
+   `--plays-in-trick 1 2 3` or `--pick random`. The manifest stores, per
+   position, the deal seed, the number of engine actions before the decision,
+   a state fingerprint (checked on every restore), role, legal moves and the
+   counterbalanced condition order. It also records deals attempted, eligible
+   positions and every exclusion with its reason, and a hash that `run` checks.
+   It is written before any model call or move evaluation and is never
+   overwritten.
+2. *Two fresh-context prompts per position.* Both conditions use the same
+   system prompt: the shared rules text (`prompts.GAME_RULES`), the
+   win-this-deal-under-HHH task and a one-field reply `{"action": "<id>"}`.
+   The user prompt is the seat-visible `decision_packet` from
+   `packets.build_packet`: seats, dealer, auction, contract and trump,
+   completed tricks, the current trick, the points each team has taken this
+   deal, remaining counts, unseen dominoes, own hand and the legal moves in
+   engine order. The match block is removed because the objective is this
+   deal. The reveal packet adds exactly one key, `partner_remaining_hand`, the
+   partner's actual remaining dominoes. Opponent hands, the deal seed,
+   evaluator output and future plays are in neither prompt (tested). The model,
+   settings and retry policy are the same in both conditions
+   (`seats.bounded_attempts`, `--max-retries`, corrective feedback). A reply
+   still invalid after the retries is recorded as a failure, never replaced by
+   HHH or another move. The condition order per position is counterbalanced
+   (balanced to ±1, seeded shuffle) and frozen in the manifest.
+3. *Scoring on the actual deal.* After both calls, every legal move is scored:
+   `belief.simulate` copies the restored decision state, forces the move and
+   lets HHH finish the hand, each seat acting on its ordinary observation.
+   A *win* means the engine awards the hand to the acting team: declarers make
+   the bid, defenders set it. When both conditions choose the same move they
+   share its outcome. The original state is checked unchanged.
+4. *Report.* Over valid pairs it gives: ordinary and reveal win rates, the
+   move-change rate, and both-win / helped (only reveal wins) / hurt (only
+   ordinary wins) / both-lose counts. The **gain** is 100 × (helped − hurt) /
+   valid pairs, in percentage points, with a 95% **Newcombe hybrid score**
+   interval for paired proportions (Newcombe 1998, method 10, with its
+   continuity-corrected φ; it reproduces the Fagerland et al. 2014 example)
+   and the exact McNemar p-value. A sample with zero discordant pairs gives a
+   gain of exactly 0 and an interval that reflects n only; a note says so, and
+   another note flags n < 30. Also: role breakdown, failures by condition
+   (kinds, first-attempt validity, retries) beside the valid-pair denominator,
+   and paired coverage.
+5. *Optional exact diagnostic* (`--diagnostic-cap`, `--no-diagnostic`). From
+   the actor's information set, `belief.evaluate_play_moves` lists every
+   feasible allocation exhaustively and gives aligned HHH outcomes per move.
+   It reports:
+   - the **best fixed move**'s win rate;
+   - the **informed** win rate: allocations grouped by the partner's exact
+     hand, the best move taken per group, groups weighted by allocation count;
+   - their difference, the **value of perfect partner-hand information for an
+     ideal chooser under the uniform-allocation model**;
+   - each move's win rate within the actual partner hand's group.
+
+   This is a model quantity, separate from the observed LLM gain on the actual
+   deals. A position over the cap is still in the primary experiment; only its
+   diagnostic is marked `skipped`.
+
+**Commands.**
+```bash
+# Offline smoke test: scripted test double, NOT a language model (pipeline verification, ~30 s)
+python -m experiments.pi_agents.partner_reveal select --split smoke --deals 12 \
+    --output experiments/pi_agents/outputs/partner-reveal-smoke-manifest.json
+python -m experiments.pi_agents.partner_reveal run --backend scripted \
+    --manifest experiments/pi_agents/outputs/partner-reveal-smoke-manifest.json \
+    --output-dir experiments/pi_agents/outputs/partner-reveal-smoke
+
+# Frozen manifests (already committed; select refuses to overwrite a manifest)
+python -m experiments.pi_agents.partner_reveal select --split pilot --deals 40 \
+    --output experiments/pi_agents/manifests/partner_reveal_pilot.json
+python -m experiments.pi_agents.partner_reveal select --split eval --deals 500 \
+    --output experiments/pi_agents/manifests/partner_reveal_eval.json
+
+# Small real-model pilot (Pi + .pi-agent/, about 5 minutes for 40 positions)
+python -m experiments.pi_agents.partner_reveal run --backend pi --model qwen2.5-coder:7b \
+    --manifest experiments/pi_agents/manifests/partner_reveal_pilot.json \
+    --output-dir experiments/pi_agents/outputs/partner-reveal-pilot-qwen7b
+
+# Held-out manifest actually run: one decision drawn uniformly from ALL eligible decisions of each deal
+# (leads and follows). Fingerprint 3132decaf9886e24; 500 attempted, 500 eligible.
+python -m experiments.pi_agents.partner_reveal select --split eval --deals 500 --pick random \
+    --min-tricks-remaining 2 --max-tricks-remaining 3 --min-legal-moves 2 --plays-in-trick 0 1 2 3 \
+    --output experiments/pi_agents/manifests/partner_reveal_eval_random.json
+python -m experiments.pi_agents.partner_reveal run --backend pi --provider ollama --model qwen2.5-coder:7b \
+    --pi-agent-dir .pi-agent --timeout 180 --max-retries 2 --diagnostic-cap 20000 \
+    --manifest experiments/pi_agents/manifests/partner_reveal_eval_random.json \
+    --output-dir experiments/pi_agents/outputs/partner-reveal-eval-random-qwen7b
+
+# Held-out evaluation on the first-rule manifest (trick-5 leads only; not run).
+# Rerunning the same command resumes: completed model calls are never repeated;
+# changed settings are refused.
+python -m experiments.pi_agents.partner_reveal run --backend pi --model qwen2.5-coder:7b \
+    --manifest experiments/pi_agents/manifests/partner_reveal_eval.json \
+    --output-dir experiments/pi_agents/outputs/partner-reveal-eval-qwen7b
+
+# Print the summary of a run
+python -m experiments.pi_agents.partner_reveal report experiments/pi_agents/outputs/partner-reveal-pilot-qwen7b
+```
+
+**Outputs** (in `--output-dir`):
+
+| File | Contents |
+| --- | --- |
+| `run.json` | Settings (manifest hash, backend, model, prompt version and fingerprint, max retries), the Pi preflight, the system prompt |
+| `calls.jsonl` | One line per (position, condition), appended as soon as the call completes: chosen label and action ID, status, failure kind, every attempt with its reply text, latency and feedback. This is the resume cache |
+| `records.jsonl` | One line per position: deal seed, decision index, seat, role, bid, tricks remaining, legal moves, condition order, each condition's move, validity, attempts and outcome, `same_move`, every legal move's actual outcome, and the diagnostic |
+| `summary.json`, `summary.md` | The aggregate report above. A non-Pi backend is labelled pipeline verification only |
+
+The Pi integration exposes no seed or temperature, so provider defaults apply.
+The model is not bit-for-bit reproducible, and the saved calls are what make
+the aggregate reproducible.
+
 ## Files
 
 | Path | Role |
@@ -143,6 +276,8 @@ version is refused under the same run ID.
 | `config.py` | Input format, teammate parsing, defaults, seed schedule and seat/dealer assignment. |
 | `analyze.py` | Offline summary of a run directory, v2 and v3 runs alike. |
 | `replay.py` | Divergence finder, single-decision dump and deal replay. |
+| `partner_reveal.py` | The [partner-hand reveal experiment](#partner-hand-reveal-experiment): position selection and manifests, the two prompts, resumable model calls, actual-deal scoring, paired statistics, exact diagnostic. |
+| `manifests/` | Frozen partner-reveal manifests: `partner_reveal_pilot.json` (40 deals, first rule: trick-5 leads), `partner_reveal_eval.json` (500 deals, first rule; kept, not run) and `partner_reveal_eval_random.json` (500 deals, `--pick random`: leads and follows; the held-out run). Committed, never regenerated in place. |
 | `hhh_play_audit.py` | Offline counterfactual for focal 1-mark contracts: reconstructs each deal, validates it against the log, then replays the play with HHH in all seats. |
 
 Reused repository code:

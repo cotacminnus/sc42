@@ -237,6 +237,7 @@ take are in the [command reference](docs/command_reference.md).
 | OpenSpiel adapter | [OpenSpiel](docs/openspiel.md) |
 | Research status and next experiments | [Roadmap](docs/roadmap.md) |
 | Standalone sidequest: a focal Pi/LLM seat in three partner-modelling conditions beside a heuristic, Pi or frozen-policy teammate | [Pi-agent experiment](experiments/pi_agents/README.md) |
+| Does revealing the partner's hand improve an LLM's next late-game move under HHH continuation? (paired, frozen held-out positions) | [Partner-hand reveal](experiments/pi_agents/README.md#partner-hand-reveal-experiment) |
 
 ## Project map
 

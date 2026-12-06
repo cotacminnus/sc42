@@ -80,12 +80,14 @@ same time can double or triple that.
 | Console and experiment pipelines | `test_cli`, `test_experiment_pipeline` | pipelines: `rl` |
 | Endgame oracle | `test_oracle`, `test_oracle_optimizations`, `test_oracle_parallel`, `test_oracle_points`, `test_oracle_positions` ([oracle tests](endgame_oracle.md)) | — |
 | Beliefs and Monte Carlo search | `test_belief`, `test_pimc_agent`, `test_model_guided_pimc` | model-guided: `rl` |
+| Play-move evaluation under a fixed continuation (HHH) | `test_play_move_evaluation` | — |
 | PPO models, buffers, legacy trainer | `test_ppo_model`, `test_ppo_buffer`, `test_ppo_agent`, `test_ppo_training`, `test_ppo_opponents`, `test_parallel_ppo` | `rl` |
 | Multi-phase self-play training | `test_ppo_multiphase`, `test_centralized_critic`, `test_policy_only_ppo`, `test_scratch_selfplay`, `test_paired_selfplay`, `test_search_training`, `test_evaluation_performance` | `rl` |
 | Match-win objective (match rollouts, cross-hand returns, total-matches budgets, bidding diagnostics, match-pair evaluation units, match validation, resume, pipelines) | `test_match_selfplay` | engine check: —; rest: `rl` |
 | Phase-composable evaluation | `test_phase_composition` | `rl` |
 | OpenSpiel adapter | `test_openspiel` ([OpenSpiel](openspiel.md)) | `openspiel` |
 | Pi-agent sidequest: seat isolation, mixed focal/teammate partnerships (HHH, Pi, frozen policy), identical A/B/C observations, partner-hand and partner-next-trump forecasts, retries, pairing, resume, v2-log compatibility, analysis metrics; offline test double and mocked Pi, no model calls ([Pi-agent experiment](../experiments/pi_agents/README.md)) | `test_pi_agents` | frozen-policy teammate: `rl`; rest: — |
+| Partner-hand reveal experiment: prompt isolation (one extra key; no opponent hands), position selection and frozen manifests, same-move and defender scoring on the actual deal, paired counts and the Newcombe interval, the grouped partner-information diagnostic, failures, resume; scripted responders, no model calls ([partner reveal](../experiments/pi_agents/README.md#partner-hand-reveal-experiment)) | `test_partner_reveal` | — |
 
 **After a change,** run the modules of the area you touched first (fast feedback),
 then the full suite before committing. AGENTS.md lists the required test kinds
@@ -123,6 +125,7 @@ Any other failure is a real one.
 | Original heuristic-vs-random baseline | `python -m examples.heuristic_benchmark` | — | [Fixed-policy experiments](#fixed-policy-experiments) |
 | Bid-versus-pass intervention | `python -m examples.counterfactual_bidding` | — | [Counterfactual bidding](#counterfactual-bidding) |
 | Open-hand endgames and complete-deal bids | `python -m examples.endgame_oracle` | — | [Endgame oracle](#endgame-oracle) |
+| Rank a play decision's legal dominoes by deal-win probability under HHH continuation | `python -m examples.play_move_evaluator` | — | [Play-move evaluation](#play-move-evaluation) |
 | Sample and label play positions for critic supervision | `python -m examples.oracle_labels` | — | [Oracle training labels](#oracle-training-labels) |
 | Train legacy play-only PPO | `python -m examples.train_ppo` | `rl` | [Legacy trainer](#legacy-trainer-train_ppo) |
 | Train independent-phase PPO / historical self-play | `python -m examples.train_selfplay_ppo` | `rl` | [Multi-phase trainer](#multi-phase-trainer-train_selfplay_ppo) |
@@ -1556,6 +1559,7 @@ records the source's mode as `initial_critic_mode`. `--resume` with a different
 | `evaluate_agent_vs_agent` | **Canonical** for new experiments: independently composed bid/trump/play on each side, explicit trained-phase checks, shared-parameter assertions. |
 | `evaluate_ppo` | Legacy checkpoint versus built-in variants; preserves the legacy result schema. |
 | `evaluate_selfplay_ppo` | Version-2 checkpoint versus built-ins, `anchor` and registered archives. |
+| `play_move_evaluator` | One play decision: each legal domino's deal-win probability if all seats follow a fixed policy afterwards. |
 
 ### Agent-vs-agent composition
 
@@ -1798,6 +1802,48 @@ a non-neural strategy is rejected. Different neural files are allowed per phase,
 including archived snapshots. Each selected network must satisfy metadata and
 trained-phase checks. Actual network tensors, not just paths/hashes, determine
 shared-parameter assertions. See [composition semantics](phase_composable_evaluation.md).
+
+### Play-move evaluation
+
+`examples.play_move_evaluator` answers, for one play decision: given only the
+acting player's information, which legal domino gives its team the highest
+probability of winning the deal if all four seats follow a fixed policy (HHH by
+default) afterwards? Method, sampling distribution and limits:
+[belief guide, section 8](belief.md#8-play-move-evaluation-against-a-fixed-continuation).
+
+```bash
+# Sampled allocations (default uniform): position from deal seed 11, 4 tricks left, 1 move into the trick
+python -m examples.play_move_evaluator --seed 11 --remaining 4 --partial-plays 1 --allocations 500
+# Exact: list every consistent allocation (fails with exit code 3 if there are more than --allocations)
+python -m examples.play_move_evaluator --seed 1 --remaining 2 --partial-plays 1 --sampling exhaustive --allocations 1000
+# Policy with random choices: replicate rollouts, same seeds for every candidate; JSON output
+python -m examples.play_move_evaluator --seed 11 --remaining 4 --continuation HHR --replicates 8 --json
+# Pair two moves: both win / only A / only B / both lose, and P(win|A) - P(win|B) (exact here: 11,550 deals, ~25 s)
+python -m examples.play_move_evaluator --seed 11 --remaining 4 --partial-plays 1 --sampling exhaustive \
+    --allocations 12000 --compare-moves 25 5
+```
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `--seed` | required | Deal seed; the position is built as in `endgame_oracle` endgame mode |
+| `--remaining`, `--partial-plays` | 3, 0 | Tricks left, then moves already made in the current trick |
+| `--position-policy` | `HHH` | Variant that bids and plays up to the position |
+| `--allocations` | 256 | `uniform`: allocations drawn; `exhaustive`: maximum allowed |
+| `--sampling` | `uniform` | `uniform` (i.i.d., exactly uniform over consistent deals) or `exhaustive` |
+| `--eval-seed` | `--seed` | Seed for allocations and rollout seeds |
+| `--continuation` | `HHH` | Variant played by all four seats after the candidate move |
+| `--replicates` | 1 | Rollouts per allocation and move (HHH is deterministic: 1 suffices) |
+| `--compare-moves ID_A ID_B` | off | Pair two legal moves on the same rollouts: outcome counts and the signed win-probability gap with its paired SE |
+| `--allow-shortfall` | off | Report, instead of failing, when some allocations cannot be reconstructed |
+| `--json` | off | Print the result object as JSON |
+
+Each row gives the domino ID and name, completed allocations, rollouts, the
+acting team's deal-win probability (with a binomial standard error over
+allocations, or `exact` for exhaustive HHH), and its mean final
+trick-and-count points; `Best` marks every move tied for the maximum. `exact`
+needs exhaustive sampling **and** a deterministic continuation (play slot
+`heuristic`, e.g. HHH or CHH). The `--compare-moves` block is described in the
+[belief guide](belief.md#8-play-move-evaluation-against-a-fixed-continuation).
 
 ### Model comparisons and round robins
 

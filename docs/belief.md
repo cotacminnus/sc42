@@ -28,6 +28,7 @@ tools. No learning code is involved.
 - [Soft evidence: policy likelihoods](#5-soft-evidence-policy-likelihoods)
 - [Simulation (rollouts)](#6-simulation-rollouts)
 - [Evaluating actions](#7-evaluating-actions)
+- [Play-move evaluation against a fixed continuation](#8-play-move-evaluation-against-a-fixed-continuation)
 - [The ActionProbabilities agent query](#the-actionprobabilities-agent-query)
 - [Measured behaviour](#measured-behaviour)
 - [The PIMC agent](#the-pimc-agent)
@@ -293,6 +294,11 @@ finishes the hand.
 | `standard_error` | Approximate estimator error: √Σ w²(v − mean)², which equals std/√n for n uniform samples. In enumerated mode with deterministic policies the mean is exact, and this reflects spread. |
 | `advantage`, `advantage_standard_error` | Paired difference from the best action (≤ 0) and its error; usually far smaller than `standard_error` |
 | `expected_signed_marks`, `contract_made_rate` | When every rollout finished the hand, else `None` |
+| `win_rate`, `expected_final_points` | When every rollout finished: share in which the observer's team scored the hand (engine `HandResult.scoring_team`), and its mean final `HandResult.team_points` |
+| `rollouts` | Rollouts behind the estimate (one per world entry) |
+
+The optional `actions=` argument evaluates a subset of legal IDs in any order;
+worlds and rollout seeds do not depend on it, so each estimate is unchanged.
 
 `ActionEvaluation` adds `best_action_id` (ties go to the lowest ID),
 `world_count`, `mode`, `worlds_used` and `effective_sample_size`.
@@ -313,6 +319,77 @@ for rollouts that stopped before the hand ended. Because `state` is a
 hypothetical world, a full-information solver (for example the oracle under
 development) can be used without leaking hidden information. A typical setup:
 `until="trick"`, with the solver's point value as the leaf.
+
+## 8. Play-move evaluation against a fixed continuation
+
+`evaluate_play_moves(obs, *, allocations, seed, continuation="HHH", sampling="uniform", replicates=1, actions=None, allow_shortfall=False) -> PlayMoveEvaluation`
+(CLI: [`examples.play_move_evaluator`](command_reference.md#play-move-evaluation)).
+
+**Question.** Given only what the acting player knows, which legal domino gives
+its team the highest probability of winning the deal if, after this move, all
+four seats follow a fixed policy? It is a thin layer over section 7:
+
+1. **Allocations, once per decision.** From the acting seat's `Observation`
+   only, `hidden_constraints` fixes hand sizes, played dominoes and
+   follow-suit voids. `sampling="uniform"` draws `allocations` deals i.i.d.
+   with `sample_world` (exactly uniform over every consistent deal;
+   duplicates possible). `sampling="exhaustive"` lists every consistent deal
+   once with `enumerate_worlds`, and raises `AllocationShortfall` when there
+   are more than `allocations`. **No soft evidence is used**: bids, the trump
+   call and which legal domino a player chose do not reweight deals (no
+   `policy_likelihood`). The true hidden hands are never read.
+2. **Validation.** Each allocation is rebuilt through the engine
+   (`world_state` replays the public record). A failed reconstruction is
+   counted; by default any shortfall raises `AllocationShortfall`, and with
+   `allow_shortfall=True` it is reported in `shortfall` and in
+   `completed_allocations`.
+3. **Rollouts.** `evaluate_actions(until="hand", objective="points")` forces
+   each candidate on a private copy of every allocation and lets the
+   continuation play every later decision, including the acting seat's own,
+   each seat acting on its own `Observation`. Contract, trump, leader, partial
+   trick and captured points come from the rebuilt state; the source is not
+   touched. All candidates share the allocations and, per (allocation,
+   replicate), one rollout seed. `continuation` is a variant name for all
+   four seats or `(label, four factories)`. HHH is deterministic, so
+   `replicates=1`; with a random policy, each replicate repeats an allocation
+   with a fresh seed shared by all candidates.
+4. **Ranking.** `win_probability` is the share of rollouts in which the
+   engine's terminal scoring credits the acting team with the marks: as
+   declarer it made the contract, as defender it set it
+   (`acting_team_role`). `mean_final_points` is the acting team's final
+   `HandResult.team_points`. `best_win_actions` and `best_points_actions` list
+   every tied maximum. The two can disagree: a move can win more often yet
+   capture fewer points.
+
+Order independence: allocations and seeds are drawn before any candidate is
+considered, and rows are sorted by action ID, so the candidate order or a
+subset (`actions=`) does not change any value.
+
+**Reading the error.** `win_standard_error` is the binomial standard error over
+completed allocations (`None` when `exhaustive` with a deterministic
+continuation, `deterministic=True`: the value is exact under the uniform
+prior). It describes each move on its own; to compare two moves, pair them.
+
+**Paired comparison.** `compare_play_moves(evaluation, a, b) -> MoveComparison`
+(CLI `--compare-moves A B`) reuses the per-rollout outcomes already produced
+(`PlayMoveRow.win_outcomes`; no new rollouts). Both moves were played on the
+same allocations and seeds, so it counts rollouts where both win, only A,
+only B, or both lose, and reports `difference` = P(win|A) − P(win|B). Its
+error: replicate differences are first averaged within each allocation draw
+(d_i); sampled mode uses sd(d_i)/√n. Exhaustive with a deterministic
+continuation is exact under the stated model. Exhaustive with a random one
+keeps only continuation noise, √(Σ s_i²/r)/n from within-allocation replicate
+variances (needs `replicates ≥ 2`). `error_basis` states which applied.
+Check on seed 11 (4 tricks left, 1 move in), comparing moves 25 and 5 across
+40 evaluation seeds of 500 draws: (estimate − exact)/SE had mean −0.01 and
+SD 0.98. A single 500-draw run still ranked them the wrong way round (+0.028 ± 0.013
+against the exact −0.0019): use exhaustive mode when the deal count allows.
+
+**Limits.** This values a move against a *fixed* continuation: it is neither a
+game-theoretic value nor a guarantee that the move is good against other
+players. The acting player's own later turns are played by the policy, not
+optimised. Ignoring soft evidence keeps the model simple and auditable, but
+discards what bids and play choices reveal.
 
 ## The ActionProbabilities agent query
 
